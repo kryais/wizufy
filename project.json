@@ -1,0 +1,16 @@
+{
+  "name": "Wizufy",
+  "tagline": "A music visualizer that listens like a machine hears.",
+  "stack": ["TypeScript", "Web Audio API", "Canvas 2D", "Tauri"],
+  "features": [
+    "log-frequency analysis",
+    "mel-spectrogram mode",
+    "beat detection",
+    "album-art palette extraction",
+    "5 modes",
+    "macOS tray + HUD"
+  ],
+  "demo": "https://kryais.github.io/wizufy/",
+  "repo": "https://github.com/kryais/wizufy",
+  "hours_spent": 0
+}
