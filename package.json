@@ -1,0 +1,21 @@
+{
+  "name": "wizufy",
+  "version": "1.0.0",
+  "description": "Wizufy — a music visualizer that listens like a machine hears.",
+  "type": "module",
+  "author": "Kryais",
+  "license": "MIT",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.3",
+    "vite": "^5.4.11",
+    "vitest": "^2.1.8"
+  }
+}

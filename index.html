@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Wizufy</title>
+    <meta name="description" content="Wizufy — a music visualizer that listens like a machine hears." />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#0b0b12" />
+    <style>
+      :root {
+        --accent: #7c5cff;
+        --bg: #0b0b12;
+        --glow: #b9a7ff;
+        --fg: #f2f2f7;
+        --muted: rgba(242, 242, 247, 0.55);
+        --panel: rgba(18, 18, 26, 0.72);
+        --border: rgba(255, 255, 255, 0.12);
+      }
+      * { box-sizing: border-box; }
+      html, body { height: 100%; margin: 0; }
+      body {
+        background: var(--bg);
+        color: var(--fg);
+        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+        overflow: hidden;
+      }
+      #stage {
+        position: fixed;
+        inset: 0;
+        mix-blend-mode: screen;
+        background: var(--bg);
+      }
+      #stage canvas {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      #bloom-back { filter: blur(24px) saturate(1.4); opacity: 0.85; }
+      #bloom-front { z-index: 1; }
+
+      #gate {
+        position: fixed;
+        inset: 0;
+        z-index: 10;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        background: radial-gradient(120% 120% at 50% 40%, rgba(124, 92, 255, 0.18), transparent 60%), var(--bg);
+        transition: opacity 400ms ease;
+        cursor: pointer;
+        text-align: center;
+        padding: 24px;
+      }
+      #gate.hidden { opacity: 0; pointer-events: none; }
+      #gate h1 { margin: 0; font-size: clamp(42px, 8vw, 84px); letter-spacing: -0.02em; font-weight: 800; }
+      #gate p { margin: 0; color: var(--muted); font-size: 15px; max-width: 520px; line-height: 1.5; }
+      #gate .cta {
+        margin-top: 10px;
+        padding: 14px 26px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        background: var(--accent);
+        color: #fff;
+        font-size: 16px;
+        font-weight: 700;
+      }
+
+      #hud {
+        position: fixed;
+        left: 50%;
+        bottom: 18px;
+        transform: translateX(-50%);
+        z-index: 5;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px;
+        border-radius: 16px;
+        background: var(--panel);
+        border: 1px solid var(--border);
+        backdrop-filter: blur(10px);
+        opacity: 0;
+        transition: opacity 200ms ease;
+        max-width: calc(100vw - 24px);
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+      body:hover #hud, #hud:focus-within, body.touch #hud { opacity: 1; }
+      #hud button {
+        appearance: none;
+        border: 1px solid var(--border);
+        background: rgba(255, 255, 255, 0.06);
+        color: var(--fg);
+        border-radius: 10px;
+        padding: 8px 12px;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      #hud button[aria-pressed="true"] { background: var(--accent); border-color: transparent; }
+      #hud .sep { width: 1px; align-self: stretch; background: var(--border); margin: 2px 2px; }
+      #hud input[type="range"] { width: 90px; accent-color: var(--accent); }
+      #hud .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; }
+
+      #title {
+        position: fixed;
+        top: 16px;
+        left: 18px;
+        z-index: 5;
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--muted);
+        opacity: 0;
+        transition: opacity 200ms ease;
+      }
+      body:hover #title, body.touch #title { opacity: 1; }
+      #title span { color: var(--fg); }
+
+      #hint {
+        position: fixed;
+        right: 18px;
+        bottom: 18px;
+        z-index: 5;
+        max-width: 320px;
+        padding: 12px 14px;
+        border-radius: 12px;
+        background: var(--panel);
+        border: 1px solid var(--border);
+        font-size: 13px;
+        line-height: 1.45;
+        color: var(--fg);
+        display: none;
+      }
+      #hint.show { display: block; }
+      #hint .x { float: right; cursor: pointer; color: var(--muted); }
+
+      #drop {
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        background: rgba(11, 11, 18, 0.72);
+        border: 2px dashed var(--accent);
+        font-size: 22px;
+        font-weight: 700;
+      }
+      #drop.show { display: flex; }
+      #file { display: none; }
+      #beat {
+        position: fixed;
+        top: 16px;
+        right: 18px;
+        z-index: 5;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: var(--accent);
+        opacity: 0.15;
+        transition: opacity 80ms ease;
+      }
+      #beat.on { opacity: 1; box-shadow: 0 0 18px var(--glow); }
+      @media (prefers-reduced-motion: reduce) {
+        #gate, #hud, #title { transition: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="stage" aria-label="Wizufy visualizer stage">
+      <canvas id="bloom-back"></canvas>
+      <canvas id="bloom-front"></canvas>
+    </div>
+
+    <div id="title">Wizufy <span id="track">— idle</span></div>
+    <div id="beat" title="Beat"></div>
+
+    <div id="gate" role="button" tabindex="0" aria-label="Tap to begin">
+      <h1>Wizufy</h1>
+      <p>A music visualizer that listens like a machine hears. Drag a song anywhere, or tap to begin.</p>
+      <div class="cta">Tap to begin</div>
+    </div>
+
+    <div id="hud" role="toolbar" aria-label="Visualizer controls">
+      <button id="btn-play" aria-pressed="false">Play</button>
+      <button id="btn-open">Open file</button>
+      <button id="btn-mic" aria-pressed="false">Mic</button>
+      <span class="sep"></span>
+      <span class="label">Mode</span>
+      <button data-mode="bars" aria-pressed="true">1 Bars</button>
+      <button data-mode="radial" aria-pressed="false">2 Radial</button>
+      <button data-mode="ribbon" aria-pressed="false">3 Ribbon</button>
+      <button data-mode="spectrogram" aria-pressed="false">4 Spectrogram</button>
+      <button data-mode="idle" aria-pressed="false">5 Idle</button>
+      <span class="sep"></span>
+      <span class="label">Vol</span>
+      <input id="vol" type="range" min="0" max="1" step="0.01" value="0.9" aria-label="Volume" />
+      <button id="btn-png">Save PNG</button>
+    </div>
+
+    <div id="hint"><span class="x" id="hint-x">✕</span><span id="hint-text"></span></div>
+    <div id="drop">Drop audio to play</div>
+    <input id="file" type="file" accept="audio/*,video/mp4,video/webm" />
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
